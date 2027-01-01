@@ -97,7 +97,7 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ favorites: state.favorites })); } catch (e) {}
   }
 
-  var ui = { query: "", category: "", page: 1 };
+  var ui = { query: "", category: CATEGORIES[0], page: 1 };
   var currentRoute = { name: "home" };
   var app = document.getElementById("app");
   var toastTimer = null;
@@ -187,7 +187,7 @@
 
   function renderChatCard(c) {
     var highlight = (currentRoute.name === "chat" && currentRoute.id === c.id) ? " is-highlight" : "";
-    var textHtml = esc(c.text).replace(/\r?\n/g, "<br>");
+    var textHtml = esc(c.text).replace(/\r?\n/g, "<br>").replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
     return '<article class="chat-card' + highlight + '" id="chat-' + esc(c.id) + '" data-chat-id="' + esc(c.id) + '">' +
       '<div class="chat-head">' +
         '<span class="avatar chat-avatar">' + esc(c.author.slice(0, 1)) + '</span>' +
@@ -317,7 +317,10 @@
       hint.textContent = list.length + " 条内容" + ((ui.query || ui.category) ? " · 筛选结果" : "") + " · 第 " + ui.page + " / " + totalPages + " 页";
     }
     if (!list.length) {
-      listEl.innerHTML = '<div class="empty-state"><strong>没有找到相关内容</strong><p>换个关键词，或清空筛选再试试。</p><button type="button" class="btn btn-primary" data-act="clear-filter">清空筛选</button></div>';
+      var emptyTitle = ui.query ? "没有找到相关内容" : (esc(ui.category) + "暂无内容");
+      var emptyDesc = ui.query ? "换个关键词，或清空搜索再试试。" : "还没有发布" + esc(ui.category) + "内容。";
+      var clearBtn = ui.query ? '<button type="button" class="btn btn-primary" data-act="clear-filter">清空搜索</button>' : "";
+      listEl.innerHTML = '<div class="empty-state"><strong>' + emptyTitle + '</strong><p>' + emptyDesc + '</p>' + clearBtn + '</div>';
       renderPagination(1);
       return;
     }
@@ -342,6 +345,7 @@
       return;
     }
     var favCount = getFavCount();
+    if (CATEGORIES.indexOf(ui.category) < 0) ui.category = CATEGORIES[0];
     app.innerHTML =
       '<section class="hero">' +
         '<div class="hero-top">' +
@@ -367,7 +371,6 @@
           '<span class="section-sub" id="resultHint"></span>' +
         '</div>' +
         '<div class="tag-filter" aria-label="分类筛选">' +
-          '<button type="button" class="tag-pill' + (ui.category === "" ? " is-active" : "") + '" data-act="cat" data-cat="">全部（' + ITEMS.length + '）</button>' +
           CATEGORIES.map(function (c) {
             return '<button type="button" class="tag-pill' + (ui.category === c ? " is-active" : "") + '" data-act="cat" data-cat="' + esc(c) + '">' + esc(c) + '（' + countByCategory(c) + '）</button>';
           }).join("") +
@@ -652,7 +655,7 @@
       }
     } else if (act === "clear-filter") {
       ui.query = "";
-      ui.category = "";
+      if (CATEGORIES.indexOf(ui.category) < 0) ui.category = CATEGORIES[0];
       ui.page = 1;
       var searchInput = document.getElementById("searchInput");
       if (searchInput) searchInput.value = "";
