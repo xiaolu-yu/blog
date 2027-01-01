@@ -3,6 +3,8 @@
 
   var STORAGE_KEY = "hk_blog_state_v1";
   var THEME_KEY = "hk_blog_theme";
+  var PAGE_SIZE = 6;
+  var BASE_CATEGORIES = ["小小说", "闲聊"];
 
   var ICONS = {
     star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.05 1.1-6.5-4.7-4.6 6.5-.95L12 2.6z"/></svg>',
@@ -21,12 +23,25 @@
   var POST_MAP = {};
   POSTS.forEach(function (p) { POST_MAP[p.id] = p; });
 
-  var ALL_TAGS = [];
-  POSTS.forEach(function (p) {
-    (p.tags || []).forEach(function (t) {
-      if (ALL_TAGS.indexOf(t) < 0) ALL_TAGS.push(t);
+  function postCategory(p) {
+    var c = String(p && p.category ? p.category : "").trim();
+    return c || "未分类";
+  }
+
+  function getCategories() {
+    var list = BASE_CATEGORIES.slice();
+    POSTS.forEach(function (p) {
+      var c = postCategory(p);
+      if (list.indexOf(c) < 0) list.push(c);
     });
-  });
+    return list;
+  }
+
+  function countByCategory(cat) {
+    var n = 0;
+    POSTS.forEach(function (p) { if (postCategory(p) === cat) n++; });
+    return n;
+  }
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -57,10 +72,11 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ favorites: state.favorites })); } catch (e) {}
   }
 
-  var ui = { query: "", tag: "" };
+  var ui = { query: "", category: "", page: 1 };
   var currentRoute = { name: "home" };
   var app = document.getElementById("app");
   var toastTimer = null;
+  var contentLoading = {};
 
   function toast(msg) {
     var el = document.getElementById("toast");
@@ -71,11 +87,48 @@
     toastTimer = setTimeout(function () { el.hidden = true; }, 2200);
   }
 
+  function loadPostContent(id, cb) {
+    if (window.BLOG_CONTENTS && typeof window.BLOG_CONTENTS[id] === "string") {
+      cb(null, window.BLOG_CONTENTS[id]);
+      return;
+    }
+    if (contentLoading[id]) {
+      contentLoading[id].push(cb);
+      return;
+    }
+    contentLoading[id] = [cb];
+    function finish(err, html) {
+      var list = contentLoading[id] || [];
+      delete contentLoading[id];
+      list.forEach(function (fn) { fn(err, html); });
+    }
+    var script = document.createElement("script");
+    script.src = "./posts/" + encodeURIComponent(id) + ".js";
+    script.async = true;
+    script.setAttribute("data-post-content", id);
+    var settled = false;
+    script.onload = function () {
+      if (settled) return;
+      settled = true;
+      if (window.BLOG_CONTENTS && typeof window.BLOG_CONTENTS[id] === "string") {
+        finish(null, window.BLOG_CONTENTS[id]);
+      } else {
+        finish(new Error("content missing"));
+      }
+    };
+    script.onerror = function () {
+      if (settled) return;
+      settled = true;
+      finish(new Error("content load failed"));
+    };
+    document.head.appendChild(script);
+  }
+
   function renderCover(p, big) {
     return '<div class="post-cover ' + esc(p.tone) + (big ? ' cover-lg' : '') + '">' +
-      '<span class="cover-kicker">' + esc((p.tags || [])[0] || "科幻") + '</span>' +
+      '<span class="cover-kicker">' + esc(postCategory(p)) + '</span>' +
       '<span class="cover-glyph" aria-hidden="true">' + esc(p.glyph) + '</span>' +
-      '<span class="cover-sub">' + esc(p.column || "原创科幻短篇") + '</span>' +
+      '<span class="cover-sub">' + esc(p.column || "科幻短篇") + '</span>' +
       '</div>';
   }
 
@@ -88,13 +141,17 @@
   }
 
   function renderPostCard(p, featured) {
+    var tags = ['<span class="tag-chip">#' + esc(postCategory(p)) + '</span>'];
+    (p.tags || []).forEach(function (t) {
+      if (t !== postCategory(p)) tags.push('<span class="tag-chip">#' + esc(t) + '</span>');
+    });
     return '<article class="post-card' + (featured ? " is-featured" : "") + '">' +
       '<a class="card-cover-link" href="#/post/' + p.id + '" aria-label="阅读《' + esc(p.title) + '》">' + renderCover(p, false) + '</a>' +
       '<div class="post-body">' +
         '<div class="post-meta"><span>' + esc(p.date) + '</span><span class="dot">·</span><span>' + p.readMinutes + ' 分钟阅读</span></div>' +
         '<h3 class="post-title"><a href="#/post/' + p.id + '">' + esc(p.title) + '</a></h3>' +
         '<p class="post-excerpt">' + esc(p.excerpt) + '</p>' +
-        '<div class="post-tags">' + (p.tags || []).map(function (t) { return '<span class="tag-chip">#' + esc(t) + '</span>'; }).join("") + '</div>' +
+        '<div class="post-tags">' + tags.join("") + '</div>' +
         '<div class="post-footer">' +
           '<div class="post-author"><span class="avatar">' + esc(p.author.slice(0, 1)) + '</span><span>' + esc(p.author) + '</span></div>' +
           '<div class="post-actions">' + renderActions(p) + '</div>' +
@@ -103,17 +160,9 @@
       '</article>';
   }
 
-  function countSections() {
-    var seen = {};
+  function getPresentCategories() {
     var count = 0;
-    POSTS.forEach(function (p) {
-      (p.tags || []).forEach(function (t) {
-        if (t !== "科幻" && !seen[t]) {
-          seen[t] = true;
-          count++;
-        }
-      });
-    });
+    getCategories().forEach(function (c) { if (countByCategory(c) > 0) count++; });
     return count;
   }
 
@@ -134,7 +183,7 @@
     document.querySelectorAll("[data-stat]").forEach(function (el) {
       var key = el.getAttribute("data-stat");
       if (key === "posts") el.textContent = String(POSTS.length);
-      else if (key === "sections") el.textContent = String(countSections());
+      else if (key === "categories") el.textContent = String(getPresentCategories());
       else if (key === "minutes") el.textContent = String(totalMinutes());
       else if (key === "favorites") el.textContent = String(favs);
     });
@@ -155,66 +204,117 @@
     });
   }
 
-  function filterPosts(query, selectedTag) {
+  function filterPosts(query, selectedCategory) {
     var q = String(query || "").trim().toLowerCase();
-    var tag = selectedTag || "";
+    var cat = selectedCategory || "";
     return POSTS.filter(function (p) {
-      if (tag && (p.tags || []).indexOf(tag) < 0) return false;
+      if (cat && postCategory(p) !== cat) return false;
       if (!q) return true;
-      var haystack = (p.title + " " + p.excerpt + " " + (p.tags || []).join(" ") + " " + p.content).toLowerCase();
+      var haystack = (p.title + " " + (p.excerpt || "") + " " + (p.tags || []).join(" ") + " " + (p.column || "") + " " + postCategory(p)).toLowerCase();
       return haystack.indexOf(q) >= 0;
     });
+  }
+
+  function paginationNumbers(total, current) {
+    var arr = [];
+    if (total <= 7) {
+      for (var i = 1; i <= total; i++) arr.push(i);
+      return arr;
+    }
+    arr.push(1);
+    if (current > 3) arr.push("...");
+    var start = Math.max(2, current - 1);
+    var end = Math.min(total - 1, current + 1);
+    for (var j = start; j <= end; j++) arr.push(j);
+    if (current < total - 2) arr.push("...");
+    arr.push(total);
+    return arr;
+  }
+
+  function renderPagination(totalPages) {
+    var el = document.getElementById("pagination");
+    if (!el) return;
+    if (totalPages <= 1) {
+      el.innerHTML = "";
+      return;
+    }
+    var nums = paginationNumbers(totalPages, ui.page);
+    var html = '<button type="button" class="page-btn" data-act="page" data-page="' + (ui.page - 1) + '"' + (ui.page <= 1 ? ' disabled' : '') + '>上一页</button>';
+    nums.forEach(function (n) {
+      if (n === "...") {
+        html += '<span class="page-ellipsis">…</span>';
+      } else {
+        html += '<button type="button" class="page-btn' + (n === ui.page ? ' is-active' : '') + '" data-act="page" data-page="' + n + '"' + (n === ui.page ? ' aria-current="page"' : '') + '>' + n + '</button>';
+      }
+    });
+    html += '<button type="button" class="page-btn" data-act="page" data-page="' + (ui.page + 1) + '"' + (ui.page >= totalPages ? ' disabled' : '') + '>下一页</button>';
+    el.innerHTML = html;
+  }
+
+  function scrollToList() {
+    var section = document.querySelector(".home-section");
+    if (!section) return;
+    var top = section.getBoundingClientRect().top + window.pageYOffset - 78;
+    window.scrollTo({ top: Math.max(top, 0), behavior: "smooth" });
   }
 
   function renderPostList() {
     var listEl = document.getElementById("postList");
     if (!listEl) return;
-    var list = filterPosts(ui.query, ui.tag);
+    var list = filterPosts(ui.query, ui.category);
+    var totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    if (ui.page > totalPages) ui.page = totalPages;
+    if (ui.page < 1) ui.page = 1;
+    var start = (ui.page - 1) * PAGE_SIZE;
+    var pageList = list.slice(start, start + PAGE_SIZE);
     var hint = document.getElementById("resultHint");
     if (hint) {
-      hint.textContent = list.length + " 篇文章" + ((ui.query || ui.tag) ? " · 筛选结果" : "");
+      hint.textContent = list.length + " 篇文章" + ((ui.query || ui.category) ? " · 筛选结果" : "") + " · 第 " + ui.page + " / " + totalPages + " 页";
     }
     if (!list.length) {
       listEl.innerHTML = '<div class="empty-state"><strong>没有找到相关文章</strong><p>换个关键词，或清空筛选再试试。</p><button type="button" class="btn btn-primary" data-act="clear-filter">清空筛选</button></div>';
+      renderPagination(1);
       return;
     }
-    var showFeatured = !ui.query && !ui.tag;
-    listEl.innerHTML = list.map(function (p, i) {
+    var showFeatured = ui.page === 1 && !ui.query;
+    listEl.innerHTML = pageList.map(function (p, i) {
       return renderPostCard(p, showFeatured && i === 0);
     }).join("");
+    renderPagination(totalPages);
   }
 
-  function syncTagPills() {
+  function syncCategoryPills() {
     document.querySelectorAll(".tag-pill").forEach(function (btn) {
-      btn.classList.toggle("is-active", (btn.getAttribute("data-tag") || "") === ui.tag);
+      btn.classList.toggle("is-active", (btn.getAttribute("data-cat") || "") === ui.category);
     });
   }
 
   function renderHome() {
     if (!POSTS.length) {
-      app.innerHTML = '<div class="empty-state"><strong>文章数据加载失败</strong><p>请确认 assets/scifi-posts.js 已正确引入。</p></div>';
+      app.innerHTML = '<div class="empty-state"><strong>文章数据加载失败</strong><p>请确认 assets/posts-index.js 已正确引入。</p></div>';
       document.title = "小鹿笔记 · 原创科幻短篇合集";
       window.scrollTo(0, 0);
       return;
     }
     var favCount = getFavCount();
+    var cats = getCategories();
     app.innerHTML =
       '<section class="hero">' +
         '<div class="hero-top">' +
           '<div class="hero-copy">' +
             '<span class="eyebrow">SCI-FI SHORT STORIES</span>' +
             '<h1>把每一次想象，写下来</h1>' +
-            '<p>数学猜想、宇宙与意识、文明与尺度——十八篇原创科幻短篇，把宏大的问题写成可以读完的故事。</p>' +
+            '<p>数学猜想、宇宙与意识、文明与尺度——原创科幻短篇，把宏大的问题写成可以读完的故事。</p>' +
           '</div>' +
           '<div class="hero-stats">' +
             '<div class="hero-stat"><b data-stat="posts">' + POSTS.length + '</b><span>篇文章</span></div>' +
-            '<div class="hero-stat"><b data-stat="sections">' + countSections() + '</b><span>个分辑</span></div>' +
+            '<div class="hero-stat"><b data-stat="categories">' + getPresentCategories() + '</b><span>个分类</span></div>' +
             '<div class="hero-stat"><b data-stat="minutes">' + totalMinutes() + '</b><span>分钟阅读</span></div>' +
             '<div class="hero-stat"><b data-stat="favorites">' + favCount + '</b><span>我的收藏</span></div>' +
           '</div>' +
         '</div>' +
         '<div class="search-box">' + ICONS.search +
-          '<input id="searchInput" type="search" placeholder="搜索文章标题、标签或内容…" value="' + esc(ui.query) + '" aria-label="搜索文章">' +
+          '<input id="searchInput" type="search" placeholder="搜索文章标题、摘要或标签…" value="' + esc(ui.query) + '" aria-label="搜索文章">' +
         '</div>' +
       '</section>' +
       '<section class="home-section">' +
@@ -222,18 +322,20 @@
           '<div><h2>最新文章</h2><p class="section-desc">点击卡片阅读全文，可收藏喜欢的文章或转发给朋友</p></div>' +
           '<span class="section-sub" id="resultHint"></span>' +
         '</div>' +
-        '<div class="tag-filter" aria-label="标签筛选">' +
-          '<button type="button" class="tag-pill' + (ui.tag === "" ? " is-active" : "") + '" data-act="tag" data-tag="">全部</button>' +
-          ALL_TAGS.map(function (t) {
-            return '<button type="button" class="tag-pill' + (ui.tag === t ? " is-active" : "") + '" data-act="tag" data-tag="' + esc(t) + '">' + esc(t) + '</button>';
+        '<div class="tag-filter" aria-label="分类筛选">' +
+          '<button type="button" class="tag-pill' + (ui.category === "" ? " is-active" : "") + '" data-act="cat" data-cat="">全部（' + POSTS.length + '）</button>' +
+          cats.map(function (c) {
+            return '<button type="button" class="tag-pill' + (ui.category === c ? " is-active" : "") + '" data-act="cat" data-cat="' + esc(c) + '">' + esc(c) + '（' + countByCategory(c) + '）</button>';
           }).join("") +
         '</div>' +
         '<div class="post-grid" id="postList"></div>' +
+        '<nav class="pagination" id="pagination" aria-label="分页导航"></nav>' +
       '</section>';
     var searchInput = document.getElementById("searchInput");
     if (searchInput) {
       searchInput.addEventListener("input", function () {
         ui.query = searchInput.value;
+        ui.page = 1;
         renderPostList();
       });
     }
@@ -250,11 +352,15 @@
       window.scrollTo(0, 0);
       return;
     }
+    var tags = ['<span class="tag-chip">#' + esc(postCategory(p)) + '</span>'];
+    (p.tags || []).forEach(function (t) {
+      if (t !== postCategory(p)) tags.push('<span class="tag-chip">#' + esc(t) + '</span>');
+    });
     app.innerHTML =
       '<a class="back-link" href="#/">' + ICONS.arrowLeft + '<span>返回文章列表</span></a>' +
       '<article class="post-detail">' +
         '<div class="detail-meta">' +
-          (p.tags || []).map(function (t) { return '<span class="tag-chip">#' + esc(t) + '</span>'; }).join("") +
+          tags.join("") +
           '<span class="detail-date">' + esc(p.date) + '</span>' +
         '</div>' +
         '<h1 class="detail-title">' + esc(p.title) + '</h1>' +
@@ -266,11 +372,21 @@
           '<span class="dot">·</span><span>' + p.readMinutes + ' 分钟阅读</span>' +
         '</div>' +
         '<div class="detail-cover-wrap">' + renderCover(p, true) + '</div>' +
-        '<div class="post-content">' + p.content + '</div>' +
+        '<div class="post-content" id="postContent"><p class="content-loading">正在加载正文…</p></div>' +
         '<div class="detail-actions">' + renderActions(p) + '</div>' +
       '</article>';
     document.title = p.title + " · 小鹿笔记";
     window.scrollTo(0, 0);
+    loadPostContent(id, function (err, html) {
+      if (!(currentRoute.name === "post" && currentRoute.id === id)) return;
+      var box = document.getElementById("postContent");
+      if (!box) return;
+      if (err) {
+        box.innerHTML = '<p class="content-error">正文加载失败，请检查 posts/' + esc(id) + '.js 是否存在。</p>';
+      } else {
+        box.innerHTML = html;
+      }
+    });
   }
 
   function renderFavorites() {
@@ -294,11 +410,11 @@
       '<div class="page-head"><span class="eyebrow">ABOUT</span><h1>关于小鹿笔记</h1><p>一个收录原创科幻短篇与学习笔记的个人博客。</p></div>' +
       '<div class="about-grid">' +
         '<section class="about-card"><h2>关于本站</h2>' +
-          '<p>这里收录原创科幻短篇合集《考思幻科》，分为「数学猜想」「宇宙与意识」「文明与尺度」三辑，共 18 篇。每一篇都可以单独阅读、收藏或转发。</p>' +
+          '<p>这里收录原创科幻短篇合集《考思幻科》，以及《一维纪元》等短篇作品。首页分为「小小说」与「闲聊」两个分类，文章按日期从新到旧排列并分页展示。</p>' +
           '<p>刷题练习入口在页面最下方的「友情链接」中，点击「徽自考刷题」即可进入离线刷题页面。</p>' +
         '</section>' +
-        '<section class="about-card"><h2>互动说明</h2>' +
-          '<p>本站是纯静态页面，不依赖服务器与后端接口。仅保留本地收藏功能：收藏记录保存在当前浏览器的本地存储中，方便在本机回看喜欢的文章。</p>' +
+        '<section class="about-card"><h2>加载与互动说明</h2>' +
+          '<p>本站是纯静态页面，不依赖服务器与后端接口。首页只加载文章索引，点开文章时再按需加载正文，节省流量；收藏记录保存在当前浏览器中。</p>' +
           '<p>点赞与评论不展示，避免让不同访客误以为在看同一份数据。转发会优先调起系统分享，不支持时会自动复制文章链接。</p>' +
         '</section>' +
         '<section class="about-card"><h2>免责声明</h2>' +
@@ -427,7 +543,7 @@
 
   document.addEventListener("click", function (e) {
     var target = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
-    if (!target) return;
+    if (!target || target.disabled) return;
     var act = target.getAttribute("data-act");
     var id = target.getAttribute("data-id");
     if (act === "fav") {
@@ -436,16 +552,26 @@
     } else if (act === "share") {
       e.preventDefault();
       sharePost(id);
-    } else if (act === "tag") {
-      ui.tag = target.getAttribute("data-tag") || "";
-      syncTagPills();
+    } else if (act === "cat") {
+      ui.category = target.getAttribute("data-cat") || "";
+      ui.page = 1;
+      syncCategoryPills();
       renderPostList();
+      scrollToList();
+    } else if (act === "page") {
+      var n = Number(target.getAttribute("data-page"));
+      if (n >= 1) {
+        ui.page = n;
+        renderPostList();
+        scrollToList();
+      }
     } else if (act === "clear-filter") {
       ui.query = "";
-      ui.tag = "";
+      ui.category = "";
+      ui.page = 1;
       var searchInput = document.getElementById("searchInput");
       if (searchInput) searchInput.value = "";
-      syncTagPills();
+      syncCategoryPills();
       renderPostList();
     }
   });
