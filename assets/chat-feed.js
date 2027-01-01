@@ -1,3 +1,7 @@
 window.BLOG_CHATS = [
-  // 在此添加闲聊内容（每条只需 id、date、text，模板见 手工更新.md）
+    {
+        "id": "chat-001",
+        "date": "2027-01-02 00:47",
+        "text": "我的第一条说说。\n暂时**不知道**支不支持markdown。"
+      }
 ];
