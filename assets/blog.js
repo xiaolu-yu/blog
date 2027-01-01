@@ -4,7 +4,7 @@
   var STORAGE_KEY = "hk_blog_state_v1";
   var THEME_KEY = "hk_blog_theme";
   var PAGE_SIZE = 6;
-  var BASE_CATEGORIES = ["小小说", "闲聊"];
+  var CATEGORIES = ["小小说", "闲聊"];
 
   var ICONS = {
     star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.05 1.1-6.5-4.7-4.6 6.5-.95L12 2.6z"/></svg>',
@@ -15,31 +15,56 @@
     arrowLeft: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'
   };
 
-  var POSTS = Array.isArray(window.BLOG_POSTS) ? window.BLOG_POSTS.slice() : [];
-  POSTS.sort(function (a, b) {
-    return String(b.date || "").localeCompare(String(a.date || ""));
+  var FICTION = Array.isArray(window.BLOG_FICTION) ? window.BLOG_FICTION : [];
+  var CHATS = Array.isArray(window.BLOG_CHATS) ? window.BLOG_CHATS : [];
+
+  function str(s) {
+    return String(s == null ? "" : s);
+  }
+
+  var ITEMS = [];
+  FICTION.forEach(function (p) {
+    if (!p || !p.id) return;
+    var text = str(p.title) + str(p.excerpt);
+    ITEMS.push({
+      type: "fiction",
+      id: str(p.id),
+      title: str(p.title),
+      excerpt: str(p.excerpt),
+      date: str(p.date),
+      readMinutes: Number(p.readMinutes) || Math.max(1, Math.ceil(text.length / 450)),
+      author: str(p.author) || "小鹿笔记",
+      glyph: str(p.glyph) || "文",
+      tone: str(p.tone) || "tone-teal",
+      column: str(p.column) || "小小说",
+      tags: Array.isArray(p.tags) ? p.tags : [],
+      category: "小小说"
+    });
+  });
+  CHATS.forEach(function (c) {
+    if (!c || !c.id) return;
+    var text = str(c.text);
+    if (!text.trim()) return;
+    ITEMS.push({
+      type: "chat",
+      id: str(c.id),
+      text: text,
+      date: str(c.date || c.time),
+      readMinutes: Math.max(1, Math.ceil(text.replace(/\s/g, "").length / 450)),
+      author: str(c.author) || "小鹿笔记",
+      category: "闲聊"
+    });
+  });
+  ITEMS.sort(function (a, b) {
+    return str(b.date).localeCompare(str(a.date));
   });
 
   var POST_MAP = {};
-  POSTS.forEach(function (p) { POST_MAP[p.id] = p; });
-
-  function postCategory(p) {
-    var c = String(p && p.category ? p.category : "").trim();
-    return c || "未分类";
-  }
-
-  function getCategories() {
-    var list = BASE_CATEGORIES.slice();
-    POSTS.forEach(function (p) {
-      var c = postCategory(p);
-      if (list.indexOf(c) < 0) list.push(c);
-    });
-    return list;
-  }
+  ITEMS.forEach(function (p) { POST_MAP[p.id] = p; });
 
   function countByCategory(cat) {
     var n = 0;
-    POSTS.forEach(function (p) { if (postCategory(p) === cat) n++; });
+    ITEMS.forEach(function (p) { if (p.category === cat) n++; });
     return n;
   }
 
@@ -103,7 +128,7 @@
       list.forEach(function (fn) { fn(err, html); });
     }
     var script = document.createElement("script");
-    script.src = "./posts/" + encodeURIComponent(id) + ".js";
+    script.src = "./fiction/" + encodeURIComponent(id) + ".js";
     script.async = true;
     script.setAttribute("data-post-content", id);
     var settled = false;
@@ -126,30 +151,30 @@
 
   function renderCover(p, big) {
     return '<div class="post-cover ' + esc(p.tone) + (big ? ' cover-lg' : '') + '">' +
-      '<span class="cover-kicker">' + esc(postCategory(p)) + '</span>' +
+      '<span class="cover-kicker">' + esc(p.category) + '</span>' +
       '<span class="cover-glyph" aria-hidden="true">' + esc(p.glyph) + '</span>' +
-      '<span class="cover-sub">' + esc(p.column || "科幻短篇") + '</span>' +
+      '<span class="cover-sub">' + esc(p.column || "小小说") + '</span>' +
       '</div>';
   }
 
   function renderActions(p) {
     var faved = !!state.favorites[p.id];
-    return '<button type="button" class="act-btn fav' + (faved ? " is-on" : "") + '" data-act="fav" data-id="' + p.id + '" aria-pressed="' + (faved ? "true" : "false") + '" title="收藏">' +
+    return '<button type="button" class="act-btn fav' + (faved ? " is-on" : "") + '" data-act="fav" data-id="' + esc(p.id) + '" aria-pressed="' + (faved ? "true" : "false") + '" title="收藏">' +
       ICONS.star + '<span class="fav-state">' + (faved ? "已收藏" : "收藏") + '</span></button>' +
-      '<button type="button" class="act-btn share" data-act="share" data-id="' + p.id + '" title="转发">' +
+      '<button type="button" class="act-btn share" data-act="share" data-id="' + esc(p.id) + '" title="转发">' +
       ICONS.share + '<span>转发</span></button>';
   }
 
   function renderPostCard(p, featured) {
-    var tags = ['<span class="tag-chip">#' + esc(postCategory(p)) + '</span>'];
+    var tags = ['<span class="tag-chip">#' + esc(p.category) + '</span>'];
     (p.tags || []).forEach(function (t) {
-      if (t !== postCategory(p)) tags.push('<span class="tag-chip">#' + esc(t) + '</span>');
+      if (t !== p.category) tags.push('<span class="tag-chip">#' + esc(t) + '</span>');
     });
     return '<article class="post-card' + (featured ? " is-featured" : "") + '">' +
-      '<a class="card-cover-link" href="#/post/' + p.id + '" aria-label="阅读《' + esc(p.title) + '》">' + renderCover(p, false) + '</a>' +
+      '<a class="card-cover-link" href="#/post/' + esc(p.id) + '" aria-label="阅读《' + esc(p.title) + '》">' + renderCover(p, false) + '</a>' +
       '<div class="post-body">' +
         '<div class="post-meta"><span>' + esc(p.date) + '</span><span class="dot">·</span><span>' + p.readMinutes + ' 分钟阅读</span></div>' +
-        '<h3 class="post-title"><a href="#/post/' + p.id + '">' + esc(p.title) + '</a></h3>' +
+        '<h3 class="post-title"><a href="#/post/' + esc(p.id) + '">' + esc(p.title) + '</a></h3>' +
         '<p class="post-excerpt">' + esc(p.excerpt) + '</p>' +
         '<div class="post-tags">' + tags.join("") + '</div>' +
         '<div class="post-footer">' +
@@ -160,21 +185,39 @@
       '</article>';
   }
 
+  function renderChatCard(c) {
+    var highlight = (currentRoute.name === "chat" && currentRoute.id === c.id) ? " is-highlight" : "";
+    var textHtml = esc(c.text).replace(/\r?\n/g, "<br>");
+    return '<article class="chat-card' + highlight + '" id="chat-' + esc(c.id) + '" data-chat-id="' + esc(c.id) + '">' +
+      '<div class="chat-head">' +
+        '<span class="avatar chat-avatar">' + esc(c.author.slice(0, 1)) + '</span>' +
+        '<div class="chat-meta"><strong>' + esc(c.author) + '</strong><span class="chat-time">' + esc(c.date) + '</span></div>' +
+        '<span class="chat-cat">闲聊</span>' +
+      '</div>' +
+      '<div class="chat-text">' + textHtml + '</div>' +
+      '<div class="chat-foot"><div class="post-actions">' + renderActions(c) + '</div></div>' +
+      '</article>';
+  }
+
+  function renderItemCard(item, featured) {
+    return item.type === "chat" ? renderChatCard(item) : renderPostCard(item, featured);
+  }
+
   function getPresentCategories() {
     var count = 0;
-    getCategories().forEach(function (c) { if (countByCategory(c) > 0) count++; });
+    CATEGORIES.forEach(function (c) { if (countByCategory(c) > 0) count++; });
     return count;
   }
 
   function totalMinutes() {
     var total = 0;
-    POSTS.forEach(function (p) { total += Number(p.readMinutes) || 0; });
+    ITEMS.forEach(function (p) { total += Number(p.readMinutes) || 0; });
     return total;
   }
 
   function getFavCount() {
     var count = 0;
-    POSTS.forEach(function (p) { if (state.favorites[p.id]) count++; });
+    ITEMS.forEach(function (p) { if (state.favorites[p.id]) count++; });
     return count;
   }
 
@@ -182,7 +225,7 @@
     var favs = getFavCount();
     document.querySelectorAll("[data-stat]").forEach(function (el) {
       var key = el.getAttribute("data-stat");
-      if (key === "posts") el.textContent = String(POSTS.length);
+      if (key === "posts") el.textContent = String(ITEMS.length);
       else if (key === "categories") el.textContent = String(getPresentCategories());
       else if (key === "minutes") el.textContent = String(totalMinutes());
       else if (key === "favorites") el.textContent = String(favs);
@@ -207,10 +250,12 @@
   function filterPosts(query, selectedCategory) {
     var q = String(query || "").trim().toLowerCase();
     var cat = selectedCategory || "";
-    return POSTS.filter(function (p) {
-      if (cat && postCategory(p) !== cat) return false;
+    return ITEMS.filter(function (p) {
+      if (cat && p.category !== cat) return false;
       if (!q) return true;
-      var haystack = (p.title + " " + (p.excerpt || "") + " " + (p.tags || []).join(" ") + " " + (p.column || "") + " " + postCategory(p)).toLowerCase();
+      var haystack;
+      if (p.type === "chat") haystack = (p.text + " " + p.author + " " + p.category).toLowerCase();
+      else haystack = (p.title + " " + p.excerpt + " " + (p.tags || []).join(" ") + " " + (p.column || "") + " " + p.category).toLowerCase();
       return haystack.indexOf(q) >= 0;
     });
   }
@@ -269,16 +314,16 @@
     var pageList = list.slice(start, start + PAGE_SIZE);
     var hint = document.getElementById("resultHint");
     if (hint) {
-      hint.textContent = list.length + " 篇文章" + ((ui.query || ui.category) ? " · 筛选结果" : "") + " · 第 " + ui.page + " / " + totalPages + " 页";
+      hint.textContent = list.length + " 条内容" + ((ui.query || ui.category) ? " · 筛选结果" : "") + " · 第 " + ui.page + " / " + totalPages + " 页";
     }
     if (!list.length) {
-      listEl.innerHTML = '<div class="empty-state"><strong>没有找到相关文章</strong><p>换个关键词，或清空筛选再试试。</p><button type="button" class="btn btn-primary" data-act="clear-filter">清空筛选</button></div>';
+      listEl.innerHTML = '<div class="empty-state"><strong>没有找到相关内容</strong><p>换个关键词，或清空筛选再试试。</p><button type="button" class="btn btn-primary" data-act="clear-filter">清空筛选</button></div>';
       renderPagination(1);
       return;
     }
     var showFeatured = ui.page === 1 && !ui.query;
     listEl.innerHTML = pageList.map(function (p, i) {
-      return renderPostCard(p, showFeatured && i === 0);
+      return renderItemCard(p, showFeatured && i === 0 && p.type === "fiction");
     }).join("");
     renderPagination(totalPages);
   }
@@ -290,41 +335,40 @@
   }
 
   function renderHome() {
-    if (!POSTS.length) {
-      app.innerHTML = '<div class="empty-state"><strong>文章数据加载失败</strong><p>请确认 assets/posts-index.js 已正确引入。</p></div>';
-      document.title = "小鹿笔记 · 原创科幻短篇合集";
+    if (!ITEMS.length) {
+      app.innerHTML = '<div class="empty-state"><strong>文章数据加载失败</strong><p>请确认 assets/fiction-index.js 与 assets/chat-feed.js 已正确引入。</p></div>';
+      document.title = "小鹿笔记 · 小小说与闲聊";
       window.scrollTo(0, 0);
       return;
     }
     var favCount = getFavCount();
-    var cats = getCategories();
     app.innerHTML =
       '<section class="hero">' +
         '<div class="hero-top">' +
           '<div class="hero-copy">' +
-            '<span class="eyebrow">SCI-FI SHORT STORIES</span>' +
-            '<h1>把每一次想象，写下来</h1>' +
-            '<p>数学猜想、宇宙与意识、文明与尺度——原创科幻短篇，把宏大的问题写成可以读完的故事。</p>' +
+            '<span class="eyebrow">SHORT STORIES &amp; NOTES</span>' +
+            '<h1>把每一次想象与日常，写下来</h1>' +
+            '<p>小小说与闲聊：把宏大的问题写成可以读完的故事，也把日常片刻写成随手可记的说说。</p>' +
           '</div>' +
           '<div class="hero-stats">' +
-            '<div class="hero-stat"><b data-stat="posts">' + POSTS.length + '</b><span>篇文章</span></div>' +
+            '<div class="hero-stat"><b data-stat="posts">' + ITEMS.length + '</b><span>条内容</span></div>' +
             '<div class="hero-stat"><b data-stat="categories">' + getPresentCategories() + '</b><span>个分类</span></div>' +
             '<div class="hero-stat"><b data-stat="minutes">' + totalMinutes() + '</b><span>分钟阅读</span></div>' +
             '<div class="hero-stat"><b data-stat="favorites">' + favCount + '</b><span>我的收藏</span></div>' +
           '</div>' +
         '</div>' +
         '<div class="search-box">' + ICONS.search +
-          '<input id="searchInput" type="search" placeholder="搜索文章标题、摘要或标签…" value="' + esc(ui.query) + '" aria-label="搜索文章">' +
+          '<input id="searchInput" type="search" placeholder="搜索小小说标题、摘要或闲聊内容…" value="' + esc(ui.query) + '" aria-label="搜索内容">' +
         '</div>' +
       '</section>' +
       '<section class="home-section">' +
         '<div class="section-head">' +
-          '<div><h2>最新文章</h2><p class="section-desc">点击卡片阅读全文，可收藏喜欢的文章或转发给朋友</p></div>' +
+          '<div><h2>最新内容</h2><p class="section-desc">点击小小说卡片阅读全文，闲聊以说说形式直接展示</p></div>' +
           '<span class="section-sub" id="resultHint"></span>' +
         '</div>' +
         '<div class="tag-filter" aria-label="分类筛选">' +
-          '<button type="button" class="tag-pill' + (ui.category === "" ? " is-active" : "") + '" data-act="cat" data-cat="">全部（' + POSTS.length + '）</button>' +
-          cats.map(function (c) {
+          '<button type="button" class="tag-pill' + (ui.category === "" ? " is-active" : "") + '" data-act="cat" data-cat="">全部（' + ITEMS.length + '）</button>' +
+          CATEGORIES.map(function (c) {
             return '<button type="button" class="tag-pill' + (ui.category === c ? " is-active" : "") + '" data-act="cat" data-cat="' + esc(c) + '">' + esc(c) + '（' + countByCategory(c) + '）</button>';
           }).join("") +
         '</div>' +
@@ -340,21 +384,25 @@
       });
     }
     renderPostList();
-    document.title = "小鹿笔记 · 原创科幻短篇合集";
+    document.title = "小鹿笔记 · 小小说与闲聊";
     window.scrollTo(0, 0);
   }
 
   function renderPost(id) {
     var p = POST_MAP[id];
+    if (p && p.type === "chat") {
+      location.hash = "#/chat/" + id;
+      return;
+    }
     if (!p) {
       app.innerHTML = '<div class="empty-state"><strong>文章不存在</strong><p>可能链接有误，或文章已被移动。</p><a class="btn btn-primary" href="#/">返回首页</a></div>';
       document.title = "文章不存在 · 小鹿笔记";
       window.scrollTo(0, 0);
       return;
     }
-    var tags = ['<span class="tag-chip">#' + esc(postCategory(p)) + '</span>'];
+    var tags = ['<span class="tag-chip">#' + esc(p.category) + '</span>'];
     (p.tags || []).forEach(function (t) {
-      if (t !== postCategory(p)) tags.push('<span class="tag-chip">#' + esc(t) + '</span>');
+      if (t !== p.category) tags.push('<span class="tag-chip">#' + esc(t) + '</span>');
     });
     app.innerHTML =
       '<a class="back-link" href="#/">' + ICONS.arrowLeft + '<span>返回文章列表</span></a>' +
@@ -382,22 +430,45 @@
       var box = document.getElementById("postContent");
       if (!box) return;
       if (err) {
-        box.innerHTML = '<p class="content-error">正文加载失败，请检查 posts/' + esc(id) + '.js 是否存在。</p>';
+        box.innerHTML = '<p class="content-error">正文加载失败，请检查 fiction/' + esc(id) + '.js 是否存在。</p>';
       } else {
         box.innerHTML = html;
       }
     });
   }
 
+  function openChat(id) {
+    var target = POST_MAP[id];
+    if (!target || target.type !== "chat") {
+      toast("内容不存在或已删除");
+      renderHome();
+      return;
+    }
+    ui.query = "";
+    ui.category = "闲聊";
+    ui.page = 1;
+    var chatList = ITEMS.filter(function (x) { return x.category === "闲聊"; });
+    for (var i = 0; i < chatList.length; i++) {
+      if (chatList[i].id === id) {
+        ui.page = Math.floor(i / PAGE_SIZE) + 1;
+        break;
+      }
+    }
+    renderHome();
+    setTimeout(function () {
+      var el = document.getElementById("chat-" + id);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 90);
+  }
+
   function renderFavorites() {
-    var ids = [];
-    POSTS.forEach(function (p) { if (state.favorites[p.id]) ids.push(p.id); });
-    var content = '<a class="back-link" href="#/">' + ICONS.arrowLeft + '<span>返回文章列表</span></a>' +
-      '<div class="page-head"><span class="eyebrow">FAVORITES</span><h1>我的收藏夹</h1><p>收藏过的文章会保存在当前浏览器，方便随时回来重读。</p></div>';
-    if (!ids.length) {
-      content += '<div class="empty-state"><strong>收藏夹还是空的</strong><p>在文章卡片或详情页点击“收藏”，就会出现在这里。</p><a class="btn btn-primary" href="#/">去看看文章</a></div>';
+    var items = ITEMS.filter(function (p) { return !!state.favorites[p.id]; });
+    var content = '<a class="back-link" href="#/">' + ICONS.arrowLeft + '<span>返回内容列表</span></a>' +
+      '<div class="page-head"><span class="eyebrow">FAVORITES</span><h1>我的收藏夹</h1><p>收藏过的小小说与闲聊会保存在当前浏览器，方便随时回来重看。</p></div>';
+    if (!items.length) {
+      content += '<div class="empty-state"><strong>收藏夹还是空的</strong><p>在内容卡片或详情页点击“收藏”，就会出现在这里。</p><a class="btn btn-primary" href="#/">去看看内容</a></div>';
     } else {
-      content += '<div class="post-grid">' + ids.map(function (id) { return renderPostCard(POST_MAP[id], false); }).join("") + '</div>';
+      content += '<div class="post-grid">' + items.map(function (item) { return renderItemCard(item, false); }).join("") + '</div>';
     }
     app.innerHTML = content;
     document.title = "我的收藏 · 小鹿笔记";
@@ -406,19 +477,19 @@
 
   function renderAbout() {
     app.innerHTML =
-      '<a class="back-link" href="#/">' + ICONS.arrowLeft + '<span>返回文章列表</span></a>' +
-      '<div class="page-head"><span class="eyebrow">ABOUT</span><h1>关于小鹿笔记</h1><p>一个收录原创科幻短篇与学习笔记的个人博客。</p></div>' +
+      '<a class="back-link" href="#/">' + ICONS.arrowLeft + '<span>返回内容列表</span></a>' +
+      '<div class="page-head"><span class="eyebrow">ABOUT</span><h1>关于小鹿笔记</h1><p>一个收录原创小小说、闲聊与学习笔记的个人博客。</p></div>' +
       '<div class="about-grid">' +
         '<section class="about-card"><h2>关于本站</h2>' +
-          '<p>这里收录原创科幻短篇合集《考思幻科》，以及《一维纪元》等短篇作品。首页分为「小小说」与「闲聊」两个分类，文章按日期从新到旧排列并分页展示。</p>' +
+          '<p>本站内容分为「小小说」与「闲聊」两类，分开存储：小小说包含标题与摘要，点开后按需加载正文；闲聊采用说说式信息流，不需要标题和摘要，直接展示正文内容。</p>' +
           '<p>刷题练习入口在页面最下方的「友情链接」中，点击「徽自考刷题」即可进入离线刷题页面。</p>' +
         '</section>' +
         '<section class="about-card"><h2>加载与互动说明</h2>' +
-          '<p>本站是纯静态页面，不依赖服务器与后端接口。首页只加载文章索引，点开文章时再按需加载正文，节省流量；收藏记录保存在当前浏览器中。</p>' +
-          '<p>点赞与评论不展示，避免让不同访客误以为在看同一份数据。转发会优先调起系统分享，不支持时会自动复制文章链接。</p>' +
+          '<p>本站是纯静态页面，不依赖服务器与后端接口。首页只加载文章索引，点开小小说时再按需加载正文，节省流量；收藏记录保存在当前浏览器中。</p>' +
+          '<p>点赞与评论不展示，避免让不同访客误以为在看同一份数据。转发会优先调起系统分享，不支持时会自动复制内容链接。</p>' +
         '</section>' +
         '<section class="about-card"><h2>免责声明</h2>' +
-          '<p>本站科幻内容为原创虚构作品，其中涉及的数学、物理设定仅为文学想象，不代表科学结论；学习笔记仅供参考，请以官方教材、考试大纲和考试院发布的信息为准。</p>' +
+          '<p>本站虚构内容为原创作品，其中涉及的数学、物理设定仅为文学想象，不代表科学结论；闲聊与学习笔记仅供参考，请以官方教材、考试大纲和考试院发布的信息为准。</p>' +
           '<p>友情链接中的「徽自考刷题」题目由 AI 辅助生成并整理，属于模拟练习，并非官方真题。</p>' +
         '</section>' +
       '</div>';
@@ -427,7 +498,7 @@
   }
 
   function syncNav(route) {
-    var navKey = route.name === "post" ? "home" : route.name;
+    var navKey = (route.name === "post" || route.name === "chat") ? "home" : route.name;
     document.querySelectorAll("#mainNav a").forEach(function (a) {
       var on = a.getAttribute("data-nav") === navKey;
       a.classList.toggle("is-active", on);
@@ -443,6 +514,12 @@
       try { id = decodeURIComponent(parts[0] || ""); } catch (e) { id = parts[0] || ""; }
       return { name: "post", id: id };
     }
+    if (raw.indexOf("/chat/") === 0) {
+      var cparts = raw.slice(6).split("#");
+      var cid = "";
+      try { cid = decodeURIComponent(cparts[0] || ""); } catch (e) { cid = cparts[0] || ""; }
+      return { name: "chat", id: cid };
+    }
     if (raw === "/favorites") return { name: "favorites" };
     if (raw === "/about") return { name: "about" };
     return { name: "home" };
@@ -453,6 +530,7 @@
     currentRoute = route;
     syncNav(route);
     if (route.name === "post") renderPost(route.id);
+    else if (route.name === "chat") openChat(route.id);
     else if (route.name === "favorites") renderFavorites();
     else if (route.name === "about") renderAbout();
     else renderHome();
@@ -495,8 +573,15 @@
   function sharePost(id) {
     var p = POST_MAP[id];
     if (!p) return;
-    var url = location.href.split("#")[0] + "#/post/" + id;
-    var shareData = { title: p.title + " · 小鹿笔记", text: p.excerpt, url: url };
+    var url;
+    var shareData;
+    if (p.type === "chat") {
+      url = location.href.split("#")[0] + "#/chat/" + id;
+      shareData = { title: "小鹿笔记 · 闲聊", text: p.text.slice(0, 200), url: url };
+    } else {
+      url = location.href.split("#")[0] + "#/post/" + id;
+      shareData = { title: p.title + " · 小鹿笔记", text: p.excerpt, url: url };
+    }
     function copyFallback() {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(url).then(function () {

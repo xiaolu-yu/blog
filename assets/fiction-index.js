@@ -1,4 +1,4 @@
-window.BLOG_POSTS = [
+window.BLOG_FICTION = [
  {
   "id": "yiwei-jiyuan",
   "title": "一维纪元",
@@ -12,8 +12,7 @@ window.BLOG_POSTS = [
   "tags": [
    "文明与尺度",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-01",
@@ -28,8 +27,7 @@ window.BLOG_POSTS = [
   "tags": [
    "数学猜想",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-02",
@@ -44,8 +42,7 @@ window.BLOG_POSTS = [
   "tags": [
    "数学猜想",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-03",
@@ -60,8 +57,7 @@ window.BLOG_POSTS = [
   "tags": [
    "数学猜想",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-04",
@@ -76,8 +72,7 @@ window.BLOG_POSTS = [
   "tags": [
    "数学猜想",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-05",
@@ -92,8 +87,7 @@ window.BLOG_POSTS = [
   "tags": [
    "数学猜想",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-06",
@@ -108,8 +102,7 @@ window.BLOG_POSTS = [
   "tags": [
    "数学猜想",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-07",
@@ -124,8 +117,7 @@ window.BLOG_POSTS = [
   "tags": [
    "数学猜想",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-08",
@@ -140,8 +132,7 @@ window.BLOG_POSTS = [
   "tags": [
    "宇宙与意识",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-09",
@@ -156,8 +147,7 @@ window.BLOG_POSTS = [
   "tags": [
    "宇宙与意识",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-10",
@@ -172,8 +162,7 @@ window.BLOG_POSTS = [
   "tags": [
    "宇宙与意识",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-11",
@@ -188,8 +177,7 @@ window.BLOG_POSTS = [
   "tags": [
    "宇宙与意识",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-12",
@@ -204,8 +192,7 @@ window.BLOG_POSTS = [
   "tags": [
    "宇宙与意识",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-13",
@@ -220,8 +207,7 @@ window.BLOG_POSTS = [
   "tags": [
    "宇宙与意识",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-14",
@@ -236,8 +222,7 @@ window.BLOG_POSTS = [
   "tags": [
    "宇宙与意识",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-15",
@@ -252,8 +237,7 @@ window.BLOG_POSTS = [
   "tags": [
    "文明与尺度",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-16",
@@ -268,8 +252,7 @@ window.BLOG_POSTS = [
   "tags": [
    "文明与尺度",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-17",
@@ -284,8 +267,7 @@ window.BLOG_POSTS = [
   "tags": [
    "文明与尺度",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  },
  {
   "id": "scifi-18",
@@ -300,7 +282,6 @@ window.BLOG_POSTS = [
   "tags": [
    "文明与尺度",
    "科幻"
-  ],
-  "category": "小小说"
+  ]
  }
 ];
