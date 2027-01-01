@@ -1,0 +1,457 @@
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "hk_blog_state_v1";
+  var THEME_KEY = "hk_blog_theme";
+
+  var ICONS = {
+    star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.05 1.1-6.5-4.7-4.6 6.5-.95L12 2.6z"/></svg>',
+    share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/></svg>',
+    search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>',
+    sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    arrowLeft: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'
+  };
+
+  var POSTS = Array.isArray(window.BLOG_POSTS) ? window.BLOG_POSTS : [];
+
+  var POST_MAP = {};
+  POSTS.forEach(function (p) { POST_MAP[p.id] = p; });
+
+  var ALL_TAGS = [];
+  POSTS.forEach(function (p) {
+    (p.tags || []).forEach(function (t) {
+      if (ALL_TAGS.indexOf(t) < 0) ALL_TAGS.push(t);
+    });
+  });
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function defaultState() {
+    return { favorites: {} };
+  }
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && typeof s === "object" && s.favorites && typeof s.favorites === "object") {
+          return { favorites: s.favorites };
+        }
+      }
+    } catch (e) {}
+    return defaultState();
+  }
+
+  var state = loadState();
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ favorites: state.favorites })); } catch (e) {}
+  }
+
+  var ui = { query: "", tag: "" };
+  var currentRoute = { name: "home" };
+  var app = document.getElementById("app");
+  var toastTimer = null;
+
+  function toast(msg) {
+    var el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, 2200);
+  }
+
+  function renderCover(p, big) {
+    return '<div class="post-cover ' + esc(p.tone) + (big ? ' cover-lg' : '') + '">' +
+      '<span class="cover-kicker">' + esc((p.tags || [])[0] || "科幻") + '</span>' +
+      '<span class="cover-glyph" aria-hidden="true">' + esc(p.glyph) + '</span>' +
+      '<span class="cover-sub">' + esc(p.column || "原创科幻短篇") + '</span>' +
+      '</div>';
+  }
+
+  function renderActions(p) {
+    var faved = !!state.favorites[p.id];
+    return '<button type="button" class="act-btn fav' + (faved ? " is-on" : "") + '" data-act="fav" data-id="' + p.id + '" aria-pressed="' + (faved ? "true" : "false") + '" title="收藏">' +
+      ICONS.star + '<span class="fav-state">' + (faved ? "已收藏" : "收藏") + '</span></button>' +
+      '<button type="button" class="act-btn share" data-act="share" data-id="' + p.id + '" title="转发">' +
+      ICONS.share + '<span>转发</span></button>';
+  }
+
+  function renderPostCard(p, featured) {
+    return '<article class="post-card' + (featured ? " is-featured" : "") + '">' +
+      '<a class="card-cover-link" href="#/post/' + p.id + '" aria-label="阅读《' + esc(p.title) + '》">' + renderCover(p, false) + '</a>' +
+      '<div class="post-body">' +
+        '<div class="post-meta"><span>' + esc(p.date) + '</span><span class="dot">·</span><span>' + p.readMinutes + ' 分钟阅读</span></div>' +
+        '<h3 class="post-title"><a href="#/post/' + p.id + '">' + esc(p.title) + '</a></h3>' +
+        '<p class="post-excerpt">' + esc(p.excerpt) + '</p>' +
+        '<div class="post-tags">' + (p.tags || []).map(function (t) { return '<span class="tag-chip">#' + esc(t) + '</span>'; }).join("") + '</div>' +
+        '<div class="post-footer">' +
+          '<div class="post-author"><span class="avatar">' + esc(p.author.slice(0, 1)) + '</span><span>' + esc(p.author) + '</span></div>' +
+          '<div class="post-actions">' + renderActions(p) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '</article>';
+  }
+
+  function countSections() {
+    var seen = {};
+    var count = 0;
+    POSTS.forEach(function (p) {
+      (p.tags || []).forEach(function (t) {
+        if (t !== "科幻" && !seen[t]) {
+          seen[t] = true;
+          count++;
+        }
+      });
+    });
+    return count;
+  }
+
+  function totalMinutes() {
+    var total = 0;
+    POSTS.forEach(function (p) { total += Number(p.readMinutes) || 0; });
+    return total;
+  }
+
+  function getFavCount() {
+    var count = 0;
+    POSTS.forEach(function (p) { if (state.favorites[p.id]) count++; });
+    return count;
+  }
+
+  function updateSiteStats() {
+    var favs = getFavCount();
+    document.querySelectorAll("[data-stat]").forEach(function (el) {
+      var key = el.getAttribute("data-stat");
+      if (key === "posts") el.textContent = String(POSTS.length);
+      else if (key === "sections") el.textContent = String(countSections());
+      else if (key === "minutes") el.textContent = String(totalMinutes());
+      else if (key === "favorites") el.textContent = String(favs);
+    });
+    var badge = document.getElementById("favBadge");
+    if (badge) {
+      badge.textContent = String(favs);
+      badge.hidden = favs === 0;
+    }
+  }
+
+  function updateActionUI(id) {
+    document.querySelectorAll('.act-btn[data-act="fav"][data-id="' + id + '"]').forEach(function (btn) {
+      var on = !!state.favorites[id];
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      var s = btn.querySelector(".fav-state");
+      if (s) s.textContent = on ? "已收藏" : "收藏";
+    });
+  }
+
+  function filterPosts(query, selectedTag) {
+    var q = String(query || "").trim().toLowerCase();
+    var tag = selectedTag || "";
+    return POSTS.filter(function (p) {
+      if (tag && (p.tags || []).indexOf(tag) < 0) return false;
+      if (!q) return true;
+      var haystack = (p.title + " " + p.excerpt + " " + (p.tags || []).join(" ") + " " + p.content).toLowerCase();
+      return haystack.indexOf(q) >= 0;
+    });
+  }
+
+  function renderPostList() {
+    var listEl = document.getElementById("postList");
+    if (!listEl) return;
+    var list = filterPosts(ui.query, ui.tag);
+    var hint = document.getElementById("resultHint");
+    if (hint) {
+      hint.textContent = list.length + " 篇文章" + ((ui.query || ui.tag) ? " · 筛选结果" : "");
+    }
+    if (!list.length) {
+      listEl.innerHTML = '<div class="empty-state"><strong>没有找到相关文章</strong><p>换个关键词，或清空筛选再试试。</p><button type="button" class="btn btn-primary" data-act="clear-filter">清空筛选</button></div>';
+      return;
+    }
+    var showFeatured = !ui.query && !ui.tag;
+    listEl.innerHTML = list.map(function (p, i) {
+      return renderPostCard(p, showFeatured && i === 0);
+    }).join("");
+  }
+
+  function syncTagPills() {
+    document.querySelectorAll(".tag-pill").forEach(function (btn) {
+      btn.classList.toggle("is-active", (btn.getAttribute("data-tag") || "") === ui.tag);
+    });
+  }
+
+  function renderHome() {
+    if (!POSTS.length) {
+      app.innerHTML = '<div class="empty-state"><strong>文章数据加载失败</strong><p>请确认 assets/scifi-posts.js 已正确引入。</p></div>';
+      document.title = "小鹿笔记 · 原创科幻短篇合集";
+      window.scrollTo(0, 0);
+      return;
+    }
+    var favCount = getFavCount();
+    app.innerHTML =
+      '<section class="hero">' +
+        '<div class="hero-top">' +
+          '<div class="hero-copy">' +
+            '<span class="eyebrow">SCI-FI SHORT STORIES</span>' +
+            '<h1>把每一次想象，写下来</h1>' +
+            '<p>数学猜想、宇宙与意识、文明与尺度——十八篇原创科幻短篇，把宏大的问题写成可以读完的故事。</p>' +
+          '</div>' +
+          '<div class="hero-stats">' +
+            '<div class="hero-stat"><b data-stat="posts">' + POSTS.length + '</b><span>篇文章</span></div>' +
+            '<div class="hero-stat"><b data-stat="sections">' + countSections() + '</b><span>个分辑</span></div>' +
+            '<div class="hero-stat"><b data-stat="minutes">' + totalMinutes() + '</b><span>分钟阅读</span></div>' +
+            '<div class="hero-stat"><b data-stat="favorites">' + favCount + '</b><span>我的收藏</span></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="search-box">' + ICONS.search +
+          '<input id="searchInput" type="search" placeholder="搜索文章标题、标签或内容…" value="' + esc(ui.query) + '" aria-label="搜索文章">' +
+        '</div>' +
+      '</section>' +
+      '<section class="home-section">' +
+        '<div class="section-head">' +
+          '<div><h2>最新文章</h2><p class="section-desc">点击卡片阅读全文，可收藏喜欢的文章或转发给朋友</p></div>' +
+          '<span class="section-sub" id="resultHint"></span>' +
+        '</div>' +
+        '<div class="tag-filter" aria-label="标签筛选">' +
+          '<button type="button" class="tag-pill' + (ui.tag === "" ? " is-active" : "") + '" data-act="tag" data-tag="">全部</button>' +
+          ALL_TAGS.map(function (t) {
+            return '<button type="button" class="tag-pill' + (ui.tag === t ? " is-active" : "") + '" data-act="tag" data-tag="' + esc(t) + '">' + esc(t) + '</button>';
+          }).join("") +
+        '</div>' +
+        '<div class="post-grid" id="postList"></div>' +
+      '</section>';
+    var searchInput = document.getElementById("searchInput");
+    if (searchInput) {
+      searchInput.addEventListener("input", function () {
+        ui.query = searchInput.value;
+        renderPostList();
+      });
+    }
+    renderPostList();
+    document.title = "小鹿笔记 · 原创科幻短篇合集";
+    window.scrollTo(0, 0);
+  }
+
+  function renderPost(id) {
+    var p = POST_MAP[id];
+    if (!p) {
+      app.innerHTML = '<div class="empty-state"><strong>文章不存在</strong><p>可能链接有误，或文章已被移动。</p><a class="btn btn-primary" href="#/">返回首页</a></div>';
+      document.title = "文章不存在 · 小鹿笔记";
+      window.scrollTo(0, 0);
+      return;
+    }
+    app.innerHTML =
+      '<a class="back-link" href="#/">' + ICONS.arrowLeft + '<span>返回文章列表</span></a>' +
+      '<article class="post-detail">' +
+        '<div class="detail-meta">' +
+          (p.tags || []).map(function (t) { return '<span class="tag-chip">#' + esc(t) + '</span>'; }).join("") +
+          '<span class="detail-date">' + esc(p.date) + '</span>' +
+        '</div>' +
+        '<h1 class="detail-title">' + esc(p.title) + '</h1>' +
+        '<p class="detail-excerpt">' + esc(p.excerpt) + '</p>' +
+        '<div class="detail-byline">' +
+          '<span class="avatar">' + esc(p.author.slice(0, 1)) + '</span>' +
+          '<span class="author-name">' + esc(p.author) + '</span>' +
+          '<span class="dot">·</span><span>' + esc(p.date) + '</span>' +
+          '<span class="dot">·</span><span>' + p.readMinutes + ' 分钟阅读</span>' +
+        '</div>' +
+        '<div class="detail-cover-wrap">' + renderCover(p, true) + '</div>' +
+        '<div class="post-content">' + p.content + '</div>' +
+        '<div class="detail-actions">' + renderActions(p) + '</div>' +
+      '</article>';
+    document.title = p.title + " · 小鹿笔记";
+    window.scrollTo(0, 0);
+  }
+
+  function renderFavorites() {
+    var ids = [];
+    POSTS.forEach(function (p) { if (state.favorites[p.id]) ids.push(p.id); });
+    var content = '<a class="back-link" href="#/">' + ICONS.arrowLeft + '<span>返回文章列表</span></a>' +
+      '<div class="page-head"><span class="eyebrow">FAVORITES</span><h1>我的收藏夹</h1><p>收藏过的文章会保存在当前浏览器，方便随时回来重读。</p></div>';
+    if (!ids.length) {
+      content += '<div class="empty-state"><strong>收藏夹还是空的</strong><p>在文章卡片或详情页点击“收藏”，就会出现在这里。</p><a class="btn btn-primary" href="#/">去看看文章</a></div>';
+    } else {
+      content += '<div class="post-grid">' + ids.map(function (id) { return renderPostCard(POST_MAP[id], false); }).join("") + '</div>';
+    }
+    app.innerHTML = content;
+    document.title = "我的收藏 · 小鹿笔记";
+    window.scrollTo(0, 0);
+  }
+
+  function renderAbout() {
+    app.innerHTML =
+      '<a class="back-link" href="#/">' + ICONS.arrowLeft + '<span>返回文章列表</span></a>' +
+      '<div class="page-head"><span class="eyebrow">ABOUT</span><h1>关于小鹿笔记</h1><p>一个收录原创科幻短篇与学习笔记的个人博客。</p></div>' +
+      '<div class="about-grid">' +
+        '<section class="about-card"><h2>关于本站</h2>' +
+          '<p>这里收录原创科幻短篇合集《考思幻科》，分为「数学猜想」「宇宙与意识」「文明与尺度」三辑，共 18 篇。每一篇都可以单独阅读、收藏或转发。</p>' +
+          '<p>刷题练习入口在页面最下方的「友情链接」中，点击「徽自考刷题」即可进入离线刷题页面。</p>' +
+        '</section>' +
+        '<section class="about-card"><h2>互动说明</h2>' +
+          '<p>本站是纯静态页面，不依赖服务器与后端接口。仅保留本地收藏功能：收藏记录保存在当前浏览器的本地存储中，方便在本机回看喜欢的文章。</p>' +
+          '<p>点赞与评论不展示，避免让不同访客误以为在看同一份数据。转发会优先调起系统分享，不支持时会自动复制文章链接。</p>' +
+        '</section>' +
+        '<section class="about-card"><h2>免责声明</h2>' +
+          '<p>本站科幻内容为原创虚构作品，其中涉及的数学、物理设定仅为文学想象，不代表科学结论；学习笔记仅供参考，请以官方教材、考试大纲和考试院发布的信息为准。</p>' +
+          '<p>友情链接中的「徽自考刷题」题目由 AI 辅助生成并整理，属于模拟练习，并非官方真题。</p>' +
+        '</section>' +
+      '</div>';
+    document.title = "关于 · 小鹿笔记";
+    window.scrollTo(0, 0);
+  }
+
+  function syncNav(route) {
+    var navKey = route.name === "post" ? "home" : route.name;
+    document.querySelectorAll("#mainNav a").forEach(function (a) {
+      var on = a.getAttribute("data-nav") === navKey;
+      a.classList.toggle("is-active", on);
+      if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+  }
+
+  function parseRoute() {
+    var raw = location.hash ? location.hash.slice(1) : "";
+    if (raw.indexOf("/post/") === 0) {
+      var parts = raw.slice(6).split("#");
+      var id = "";
+      try { id = decodeURIComponent(parts[0] || ""); } catch (e) { id = parts[0] || ""; }
+      return { name: "post", id: id };
+    }
+    if (raw === "/favorites") return { name: "favorites" };
+    if (raw === "/about") return { name: "about" };
+    return { name: "home" };
+  }
+
+  function onRoute() {
+    var route = parseRoute();
+    currentRoute = route;
+    syncNav(route);
+    if (route.name === "post") renderPost(route.id);
+    else if (route.name === "favorites") renderFavorites();
+    else if (route.name === "about") renderAbout();
+    else renderHome();
+    updateSiteStats();
+  }
+
+  function toggleFav(id) {
+    if (!POST_MAP[id]) return;
+    var on = !state.favorites[id];
+    if (on) state.favorites[id] = true;
+    else delete state.favorites[id];
+    saveState();
+    updateSiteStats();
+    if (currentRoute.name === "favorites") {
+      renderFavorites();
+    } else {
+      updateActionUI(id);
+    }
+    toast(on ? "已加入收藏夹" : "已取消收藏");
+  }
+
+  function legacyCopy(text, cb) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (ok) cb();
+      else toast("复制失败，请手动复制地址栏链接");
+    } catch (e) {
+      toast("复制失败，请手动复制地址栏链接");
+    }
+  }
+
+  function sharePost(id) {
+    var p = POST_MAP[id];
+    if (!p) return;
+    var url = location.href.split("#")[0] + "#/post/" + id;
+    var shareData = { title: p.title + " · 小鹿笔记", text: p.excerpt, url: url };
+    function copyFallback() {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () {
+          toast("链接已复制，快分享给朋友吧");
+        }).catch(function () {
+          legacyCopy(url, function () { toast("链接已复制，快分享给朋友吧"); });
+        });
+      } else {
+        legacyCopy(url, function () { toast("链接已复制，快分享给朋友吧"); });
+      }
+    }
+    if (navigator.share) {
+      navigator.share(shareData).then(function () {
+        toast("已转发");
+      }).catch(function (err) {
+        if (err && err.name === "AbortError") return;
+        copyFallback();
+      });
+    } else {
+      copyFallback();
+    }
+  }
+
+  function updateThemeButton() {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    var btn = document.getElementById("themeToggle");
+    if (btn) {
+      btn.innerHTML = dark ? ICONS.sun : ICONS.moon;
+      btn.setAttribute("aria-label", dark ? "切换到浅色模式" : "切换到深色模式");
+      btn.setAttribute("title", dark ? "切换到浅色模式" : "切换到深色模式");
+    }
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#0a1418" : "#0f766e");
+  }
+
+  function toggleTheme() {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    var next = dark ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+    updateThemeButton();
+    toast(next === "dark" ? "已切换到深色模式" : "已切换到浅色模式");
+  }
+
+  document.addEventListener("click", function (e) {
+    var target = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
+    if (!target) return;
+    var act = target.getAttribute("data-act");
+    var id = target.getAttribute("data-id");
+    if (act === "fav") {
+      e.preventDefault();
+      toggleFav(id);
+    } else if (act === "share") {
+      e.preventDefault();
+      sharePost(id);
+    } else if (act === "tag") {
+      ui.tag = target.getAttribute("data-tag") || "";
+      syncTagPills();
+      renderPostList();
+    } else if (act === "clear-filter") {
+      ui.query = "";
+      ui.tag = "";
+      var searchInput = document.getElementById("searchInput");
+      if (searchInput) searchInput.value = "";
+      syncTagPills();
+      renderPostList();
+    }
+  });
+
+  var themeBtn = document.getElementById("themeToggle");
+  if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
+  var yearEl = document.getElementById("year");
+  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+  updateThemeButton();
+  window.addEventListener("hashchange", onRoute);
+  onRoute();
+})();

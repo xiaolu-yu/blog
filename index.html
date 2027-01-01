@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="description" content="小鹿笔记：收录原创科幻短篇合集《考思幻科》——数学猜想、宇宙与意识、文明与尺度，以及自考学习笔记。">
+<title>小鹿笔记 · 原创科幻短篇合集</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f766e'/%3E%3Ctext x='32' y='44' font-size='34' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%23fff'%3E%E9%B9%BF%3C/text%3E%3C/svg%3E">
+<script>
+(function () {
+  var saved = null;
+  try { saved = localStorage.getItem("hk_blog_theme"); } catch (e) {}
+  var theme = (saved === "dark" || saved === "light") ? saved :
+    ((window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light");
+  document.documentElement.setAttribute("data-theme", theme);
+})();
+</script>
+<link rel="stylesheet" href="./assets/blog.css">
+</head>
+<body>
+<div class="site">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#/" aria-label="小鹿笔记首页">
+        <span class="brand-mark">鹿</span>
+        <span class="brand-text">
+          <strong>小鹿笔记</strong>
+          <small>原创科幻短篇 · 学习笔记</small>
+        </span>
+      </a>
+      <nav class="main-nav" id="mainNav" aria-label="主导航">
+        <a href="#/" data-nav="home">首页</a>
+        <a href="#/favorites" data-nav="favorites">收藏夹<span class="nav-badge" id="favBadge" hidden>0</span></a>
+        <a href="#/about" data-nav="about">关于</a>
+      </nav>
+      <button type="button" class="theme-btn" id="themeToggle" aria-label="切换深浅色模式" title="切换深浅色模式"></button>
+    </div>
+  </header>
+
+  <main class="container main" id="app">
+    <noscript><div class="noscript">请开启 JavaScript 后浏览本站文章。</div></noscript>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <section class="friend-section" aria-label="友情链接">
+        <div class="friend-head">
+          <h2>友情链接</h2>
+          <span>FRIEND LINKS</span>
+        </div>
+        <div class="friend-grid">
+          <a class="friend-card" href="./quiz/index.html">
+            <span class="friend-icon">刷</span>
+            <span class="friend-body">
+              <strong>徽自考刷题</strong>
+              <small>安徽自考专升本选择题与判断题离线刷题，自动记录错题与学习进度</small>
+            </span>
+            <span class="friend-arrow" aria-hidden="true">›</span>
+          </a>
+        </div>
+      </section>
+      <div class="footer-bottom">
+        <span>© <span id="year"></span> 小鹿笔记 · 基于 GitHub Pages 免费托管</span>
+        <span>原创科幻短篇与个人学习笔记，内容仅供参考</span>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="./assets/scifi-posts.js"></script>
+<script src="./assets/blog.js"></script>
+</body>
+</html>
