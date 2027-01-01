@@ -203,16 +203,32 @@
     return item.type === "chat" ? renderChatCard(item) : renderPostCard(item, featured);
   }
 
-  function getPresentCategories() {
-    var count = 0;
-    CATEGORIES.forEach(function (c) { if (countByCategory(c) > 0) count++; });
-    return count;
+  function getRunningDays() {
+    var start = Date.UTC(2027, 0, 1);
+    var now = new Date();
+    var today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    var days = Math.floor((today - start) / 86400000) + 1;
+    return days < 1 ? 1 : days;
   }
 
-  function totalMinutes() {
-    var total = 0;
-    ITEMS.forEach(function (p) { total += Number(p.readMinutes) || 0; });
-    return total;
+  function updateRunningDays() {
+    var days = getRunningDays();
+    document.querySelectorAll('[data-stat="days"]').forEach(function (el) {
+      el.textContent = String(days);
+    });
+  }
+
+  var daysRefreshTimer = null;
+  function scheduleDaysRefresh() {
+    if (daysRefreshTimer) clearTimeout(daysRefreshTimer);
+    var now = new Date();
+    var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
+    var delay = next.getTime() - now.getTime();
+    if (delay < 1000) delay = 1000;
+    daysRefreshTimer = setTimeout(function () {
+      updateRunningDays();
+      scheduleDaysRefresh();
+    }, delay);
   }
 
   function getFavCount() {
@@ -222,14 +238,8 @@
   }
 
   function updateSiteStats() {
+    updateRunningDays();
     var favs = getFavCount();
-    document.querySelectorAll("[data-stat]").forEach(function (el) {
-      var key = el.getAttribute("data-stat");
-      if (key === "posts") el.textContent = String(ITEMS.length);
-      else if (key === "categories") el.textContent = String(getPresentCategories());
-      else if (key === "minutes") el.textContent = String(totalMinutes());
-      else if (key === "favorites") el.textContent = String(favs);
-    });
     var badge = document.getElementById("favBadge");
     if (badge) {
       badge.textContent = String(favs);
@@ -344,7 +354,6 @@
       window.scrollTo(0, 0);
       return;
     }
-    var favCount = getFavCount();
     if (CATEGORIES.indexOf(ui.category) < 0) ui.category = CATEGORIES[0];
     app.innerHTML =
       '<section class="hero">' +
@@ -355,10 +364,12 @@
             '<p>小小说与闲聊：把宏大的问题写成可以读完的故事，也把日常片刻写成随手可记的说说。</p>' +
           '</div>' +
           '<div class="hero-stats">' +
-            '<div class="hero-stat"><b data-stat="posts">' + ITEMS.length + '</b><span>条内容</span></div>' +
-            '<div class="hero-stat"><b data-stat="categories">' + getPresentCategories() + '</b><span>个分类</span></div>' +
-            '<div class="hero-stat"><b data-stat="minutes">' + totalMinutes() + '</b><span>分钟阅读</span></div>' +
-            '<div class="hero-stat"><b data-stat="favorites">' + favCount + '</b><span>我的收藏</span></div>' +
+            '<div class="hero-stat hero-days">' +
+              '<span class="hero-days-label">网站已运行</span>' +
+              '<b data-stat="days">' + getRunningDays() + '</b>' +
+              '<span class="hero-days-unit">天</span>' +
+              '<small>自 2027.01.01 起</small>' +
+            '</div>' +
           '</div>' +
         '</div>' +
         '<div class="search-box">' + ICONS.search +
@@ -669,6 +680,10 @@
   var yearEl = document.getElementById("year");
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
   updateThemeButton();
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) updateRunningDays();
+  });
+  scheduleDaysRefresh();
   window.addEventListener("hashchange", onRoute);
   onRoute();
 })();

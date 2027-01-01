@@ -174,14 +174,21 @@ button { cursor: pointer; border: 0; background: none; }
 .hero .eyebrow { color: #ccfbf1; background: rgba(255, 255, 255, .14); }
 .hero-copy h1 { margin: 12px 0 8px; font-size: 28px; line-height: 1.3; letter-spacing: -.01em; }
 .hero-copy p { margin: 0; max-width: 540px; font-size: 13.5px; color: rgba(255, 255, 255, .82); }
-.hero-stats { display: grid; grid-template-columns: repeat(2, minmax(96px, 1fr)); gap: 10px; flex: none; }
+.hero-stats { display: flex; align-items: stretch; gap: 10px; flex: none; }
 .hero-stat {
   padding: 11px 14px; border-radius: 13px; text-align: center;
   background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .18);
   backdrop-filter: blur(4px);
 }
-.hero-stat b { display: block; font-size: 21px; line-height: 1.2; }
-.hero-stat span { font-size: 11.5px; color: rgba(255, 255, 255, .78); }
+.hero-days {
+  min-width: 172px; padding: 18px 22px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px;
+}
+.hero-days-label { font-size: 12px; letter-spacing: .08em; color: rgba(255, 255, 255, .8); }
+.hero-days b { display: block; font-size: 42px; line-height: 1.1; font-weight: 700; color: #fff; }
+.hero-days-unit { font-size: 12px; color: rgba(255, 255, 255, .8); }
+.hero-days small { display: block; margin-top: 4px; font-size: 10.5px; color: rgba(255, 255, 255, .62); letter-spacing: .04em; }
 .search-box {
   position: relative; z-index: 1;
   display: flex; align-items: center; gap: 10px;
@@ -523,10 +530,11 @@ button { cursor: pointer; border: 0; background: none; }
   .hero { padding: 20px; border-radius: 18px; }
   .hero-top { flex-direction: column; gap: 18px; }
   .hero-copy h1 { font-size: 22px; }
-  .hero-stats { width: 100%; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .hero-stats { width: 100%; display: flex; gap: 6px; }
   .hero-stat { padding: 9px 4px; }
-  .hero-stat b { font-size: 17px; }
-  .hero-stat span { font-size: 10.5px; }
+  .hero-days { flex: 1; min-width: 0; padding: 14px 12px; }
+  .hero-days b { font-size: 32px; }
+  .hero-stat span { font-size: 11px; }
   .search-box { margin-top: 16px; min-height: 44px; padding: 0 13px; }
   .post-grid { grid-template-columns: 1fr; gap: 14px; }
   .post-card.is-featured .card-cover-link { padding: 10px 10px 0; }
