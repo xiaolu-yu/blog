@@ -13,7 +13,10 @@
     arrowLeft: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'
   };
 
-  var POSTS = Array.isArray(window.BLOG_POSTS) ? window.BLOG_POSTS : [];
+  var POSTS = Array.isArray(window.BLOG_POSTS) ? window.BLOG_POSTS.slice() : [];
+  POSTS.sort(function (a, b) {
+    return String(b.date || "").localeCompare(String(a.date || ""));
+  });
 
   var POST_MAP = {};
   POSTS.forEach(function (p) { POST_MAP[p.id] = p; });
