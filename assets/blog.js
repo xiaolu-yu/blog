@@ -4,6 +4,8 @@
   var STORAGE_KEY = "hk_blog_state_v1";
   var THEME_KEY = "hk_blog_theme";
   var PAGE_SIZE = 6;
+  var DETAIL_PAGE_MAX_CHARS = 1200;
+  var DETAIL_CHAPTER_MIN_CHARS = 280;
   var CATEGORIES = ["小小说", "闲聊"];
 
   var ICONS = {
@@ -102,6 +104,8 @@
   var app = document.getElementById("app");
   var toastTimer = null;
   var contentLoading = {};
+  var detailPages = [];
+  var detailPage = 0;
 
   function toast(msg) {
     var el = document.getElementById("toast");
@@ -313,6 +317,91 @@
     window.scrollTo({ top: Math.max(top, 0), behavior: "smooth" });
   }
 
+  function paginateContent(html, maxChars, chapterMinChars) {
+    var tpl = document.createElement("template");
+    tpl.innerHTML = html;
+    var nodes = Array.prototype.slice.call(tpl.content.childNodes);
+    var pages = [];
+    var cur = [];
+    var curLen = 0;
+    function pushPage() {
+      if (cur.length) {
+        pages.push(cur.join(""));
+        cur = [];
+        curLen = 0;
+      }
+    }
+    nodes.forEach(function (node) {
+      if (node.nodeType === 3) {
+        var text = node.textContent.trim();
+        if (!text) return;
+        var p = document.createElement("p");
+        p.textContent = text;
+        node = p;
+      }
+      if (node.nodeType !== 1) return;
+      var tag = node.tagName.toLowerCase();
+      if (tag === "script" || tag === "style") return;
+      var textLen = (node.textContent || "").replace(/\s/g, "").length;
+      if (tag === "h2") {
+        if (cur.length && curLen >= chapterMinChars) pushPage();
+        cur.push(node.outerHTML);
+        curLen += textLen;
+        return;
+      }
+      if (tag === "hr" && !cur.length) return;
+      if (cur.length && curLen > 0 && curLen + textLen > maxChars) pushPage();
+      cur.push(node.outerHTML);
+      curLen += textLen;
+    });
+    pushPage();
+    if (!pages.length) pages.push(html);
+    return pages;
+  }
+
+  function renderDetailPagination() {
+    var el = document.getElementById("detailPagination");
+    if (!el) return;
+    if (detailPages.length <= 1) {
+      el.innerHTML = "";
+      return;
+    }
+    var current = detailPage + 1;
+    var nums = paginationNumbers(detailPages.length, current);
+    var html = '<button type="button" class="page-btn" data-act="detail-page" data-page="' + (current - 1) + '"' + (current <= 1 ? ' disabled' : '') + '>上一页</button>';
+    nums.forEach(function (n) {
+      if (n === "...") {
+        html += '<span class="page-ellipsis">…</span>';
+      } else {
+        html += '<button type="button" class="page-btn' + (n === current ? ' is-active' : '') + '" data-act="detail-page" data-page="' + n + '"' + (n === current ? ' aria-current="page"' : '') + '>' + n + '</button>';
+      }
+    });
+    html += '<button type="button" class="page-btn" data-act="detail-page" data-page="' + (current + 1) + '"' + (current >= detailPages.length ? ' disabled' : '') + '>下一页</button>';
+    html += '<span class="detail-pager-info">正文第 ' + current + ' / ' + detailPages.length + ' 页</span>';
+    el.innerHTML = html;
+  }
+
+  function renderDetailPage() {
+    var box = document.getElementById("postContent");
+    if (!box) return;
+    if (!detailPages.length) {
+      box.innerHTML = '<p class="content-loading">正在加载正文…</p>';
+      renderDetailPagination();
+      return;
+    }
+    if (detailPage < 0) detailPage = 0;
+    if (detailPage >= detailPages.length) detailPage = detailPages.length - 1;
+    box.innerHTML = detailPages[detailPage];
+    renderDetailPagination();
+  }
+
+  function scrollToDetailContent() {
+    var el = document.getElementById("postContent");
+    if (!el) return;
+    var top = el.getBoundingClientRect().top + window.pageYOffset - 84;
+    window.scrollTo({ top: Math.max(top, 0), behavior: "smooth" });
+  }
+
   function renderPostList() {
     var listEl = document.getElementById("postList");
     if (!listEl) return;
@@ -418,6 +507,8 @@
     (p.tags || []).forEach(function (t) {
       if (t !== p.category) tags.push('<span class="tag-chip">#' + esc(t) + '</span>');
     });
+    detailPages = [];
+    detailPage = 0;
     app.innerHTML =
       '<a class="back-link" href="#/">' + ICONS.arrowLeft + '<span>返回文章列表</span></a>' +
       '<article class="post-detail">' +
@@ -435,6 +526,7 @@
         '</div>' +
         '<div class="detail-cover-wrap">' + renderCover(p, true) + '</div>' +
         '<div class="post-content" id="postContent"><p class="content-loading">正在加载正文…</p></div>' +
+        '<nav class="pagination detail-pagination" id="detailPagination" aria-label="正文分页"></nav>' +
         '<div class="detail-actions">' + renderActions(p) + '</div>' +
       '</article>';
     document.title = p.title + " · 小鹿笔记";
@@ -444,9 +536,14 @@
       var box = document.getElementById("postContent");
       if (!box) return;
       if (err) {
+        detailPages = [];
+        detailPage = 0;
         box.innerHTML = '<p class="content-error">正文加载失败，请检查 fiction/' + esc(id) + '.js 是否存在。</p>';
+        renderDetailPagination();
       } else {
-        box.innerHTML = html;
+        detailPages = paginateContent(html, DETAIL_PAGE_MAX_CHARS, DETAIL_CHAPTER_MIN_CHARS);
+        detailPage = 0;
+        renderDetailPage();
       }
     });
   }
@@ -663,6 +760,13 @@
         ui.page = n;
         renderPostList();
         scrollToList();
+      }
+    } else if (act === "detail-page") {
+      var dp = Number(target.getAttribute("data-page"));
+      if (dp >= 1 && dp <= detailPages.length) {
+        detailPage = dp - 1;
+        renderDetailPage();
+        scrollToDetailContent();
       }
     } else if (act === "clear-filter") {
       ui.query = "";

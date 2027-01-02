@@ -511,6 +511,8 @@ button { cursor: pointer; border: 0; background: none; }
 .page-btn.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
 .page-btn:disabled { opacity: .42; cursor: not-allowed; }
 .page-ellipsis { padding: 0 2px; color: var(--muted); font-size: 13px; }
+.detail-pager-info { width: 100%; text-align: center; font-size: 12px; color: var(--muted); }
+.detail-pagination { margin: 10px 0 0; }
 
 @media (max-width: 780px) {
   .page-btn { min-width: 34px; height: 36px; padding: 0 10px; font-size: 12.5px; }
