@@ -169,17 +169,12 @@
   }
 
   function renderPostCard(p, featured) {
-    var tags = ['<span class="tag-chip">#' + esc(p.category) + '</span>'];
-    (p.tags || []).forEach(function (t) {
-      if (t !== p.category) tags.push('<span class="tag-chip">#' + esc(t) + '</span>');
-    });
     return '<article class="post-card' + (featured ? " is-featured" : "") + '">' +
       '<a class="card-cover-link" href="#/post/' + esc(p.id) + '" aria-label="阅读《' + esc(p.title) + '》">' + renderCover(p, false) + '</a>' +
       '<div class="post-body">' +
         '<div class="post-meta"><span>' + esc(p.date) + '</span><span class="dot">·</span><span>' + p.readMinutes + ' 分钟阅读</span></div>' +
         '<h3 class="post-title"><a href="#/post/' + esc(p.id) + '">' + esc(p.title) + '</a></h3>' +
         '<p class="post-excerpt">' + esc(p.excerpt) + '</p>' +
-        '<div class="post-tags">' + tags.join("") + '</div>' +
         '<div class="post-footer">' +
           '<div class="post-actions">' + renderActions(p) + '</div>' +
         '</div>' +

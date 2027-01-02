@@ -226,11 +226,11 @@ button { cursor: pointer; border: 0; background: none; }
   transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
 }
 .post-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--line-strong); }
-.card-cover-link { display: block; padding: 10px 10px 0; }
+.card-cover-link { display: block; padding: 8px 8px 0; }
 .post-cover {
   position: relative; display: flex; flex-direction: column; justify-content: space-between;
-  min-height: 168px; height: 100%; padding: 16px;
-  border-radius: 12px; overflow: hidden; color: #fff;
+  min-height: 108px; height: 100%; padding: 12px 14px;
+  border-radius: 10px; overflow: hidden; color: #fff;
 }
 .cover-kicker {
   align-self: flex-start; padding: 3px 9px; border-radius: 99px;
@@ -239,24 +239,24 @@ button { cursor: pointer; border: 0; background: none; }
   position: relative; z-index: 1;
 }
 .cover-glyph {
-  position: absolute; right: 12px; bottom: -22px;
-  font-size: 104px; line-height: 1; font-weight: 800;
+  position: absolute; right: 10px; bottom: -14px;
+  font-size: 72px; line-height: 1; font-weight: 800;
   color: rgba(255, 255, 255, .18); letter-spacing: -.04em;
   pointer-events: none; user-select: none;
 }
-.cover-sub { position: relative; z-index: 1; margin-top: auto; font-size: 11.5px; color: rgba(255, 255, 255, .78); letter-spacing: .06em; }
+.cover-sub { position: relative; z-index: 1; margin-top: auto; font-size: 11px; color: rgba(255, 255, 255, .78); letter-spacing: .06em; }
 .tone-teal { background: linear-gradient(135deg, #0f766e, #14b8a6); }
 .tone-blue { background: linear-gradient(135deg, #1d4ed8, #38bdf8); }
 .tone-amber { background: linear-gradient(135deg, #b45309, #f59e0b); }
 .tone-violet { background: linear-gradient(135deg, #6d28d9, #a78bfa); }
 .tone-rose { background: linear-gradient(135deg, #be123c, #fb7185); }
 .tone-indigo { background: linear-gradient(135deg, #3730a3, #6366f1); }
-.post-body { display: flex; flex-direction: column; flex: 1; padding: 15px 18px 16px; }
+.post-body { display: flex; flex-direction: column; flex: 1; padding: 12px 16px 14px; }
 .post-meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .dot { opacity: .55; }
-.post-title { margin: 8px 0 8px; font-size: 17px; line-height: 1.45; letter-spacing: -.01em; }
+.post-title { margin: 6px 0 6px; font-size: 16.5px; line-height: 1.45; letter-spacing: -.01em; }
 .post-title a:hover { color: var(--accent); }
-.post-excerpt { margin: 0 0 12px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+.post-excerpt { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); line-height: 1.65; }
 .post-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
 .tag-chip {
   display: inline-block; padding: 2px 8px; border-radius: 6px;
@@ -292,14 +292,14 @@ button { cursor: pointer; border: 0; background: none; }
 
 /* 精选文章 */
 @media (min-width: 780px) {
-  .post-card.is-featured { grid-column: 1 / -1; display: grid; grid-template-columns: 1.06fr .94fr; }
-  .post-card.is-featured .card-cover-link { padding: 10px 0 10px 10px; }
-  .post-card.is-featured .post-cover { min-height: 300px; }
-  .post-card.is-featured .cover-glyph { font-size: 150px; }
-  .post-card.is-featured .post-body { padding: 24px 26px; justify-content: center; }
-  .post-card.is-featured .post-title { font-size: 22px; }
-  .post-card.is-featured .post-excerpt { font-size: 14px; }
-  .post-card.is-featured .post-footer { margin-top: 16px; }
+  .post-card.is-featured { grid-column: 1 / -1; display: grid; grid-template-columns: .86fr 1.14fr; }
+  .post-card.is-featured .card-cover-link { padding: 8px 0 8px 8px; }
+  .post-card.is-featured .post-cover { min-height: 205px; }
+  .post-card.is-featured .cover-glyph { font-size: 116px; }
+  .post-card.is-featured .post-body { padding: 20px 24px; justify-content: center; }
+  .post-card.is-featured .post-title { font-size: 21px; }
+  .post-card.is-featured .post-excerpt { font-size: 13.5px; }
+  .post-card.is-featured .post-footer { margin-top: 14px; }
 }
 
 /* ---------- 空状态/页面头 ---------- */
@@ -332,11 +332,11 @@ button { cursor: pointer; border: 0; background: none; }
 .detail-excerpt { margin: 0; font-size: 14.5px; color: var(--muted); line-height: 1.75; }
 .detail-byline { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 14px; font-size: 12.5px; color: var(--muted); }
 .author-name { color: var(--ink-soft); font-weight: 600; }
-.detail-cover-wrap { margin: 22px 0 6px; }
-.detail-cover-wrap .post-cover { min-height: 220px; padding: 20px; border-radius: 15px; }
-.detail-cover-wrap .cover-glyph { font-size: 150px; bottom: -30px; right: 22px; }
+.detail-cover-wrap { margin: 20px 0 6px; }
+.detail-cover-wrap .post-cover { min-height: 132px; padding: 14px 16px; border-radius: 13px; }
+.detail-cover-wrap .cover-glyph { font-size: 98px; bottom: -22px; right: 18px; }
 .detail-cover-wrap .cover-kicker { font-size: 12px; padding: 4px 11px; }
-.detail-cover-wrap .cover-sub { font-size: 12.5px; }
+.detail-cover-wrap .cover-sub { font-size: 12px; }
 .post-content { padding-top: 10px; font-size: 16px; line-height: 1.9; color: var(--ink); }
 .post-content h2 {
   position: relative; margin: 28px 0 10px; padding-left: 13px;
@@ -539,14 +539,14 @@ button { cursor: pointer; border: 0; background: none; }
   .hero-stat span { font-size: 11px; }
   .search-box { margin-top: 16px; min-height: 44px; padding: 0 13px; }
   .post-grid { grid-template-columns: 1fr; gap: 14px; }
-  .post-card.is-featured .card-cover-link { padding: 10px 10px 0; }
-  .post-card.is-featured .post-cover { min-height: 190px; }
-  .post-card.is-featured .cover-glyph { font-size: 112px; }
+  .post-card.is-featured .card-cover-link { padding: 8px 8px 0; }
+  .post-card.is-featured .post-cover { min-height: 118px; }
+  .post-card.is-featured .cover-glyph { font-size: 82px; }
   .post-card.is-featured .post-title { font-size: 18px; }
   .post-detail { padding: 20px 17px; border-radius: 16px; }
   .detail-title { font-size: 22px; }
-  .detail-cover-wrap .post-cover { min-height: 160px; }
-  .detail-cover-wrap .cover-glyph { font-size: 104px; }
+  .detail-cover-wrap .post-cover { min-height: 120px; }
+  .detail-cover-wrap .cover-glyph { font-size: 86px; }
   .post-content { font-size: 15.5px; line-height: 1.85; }
   .post-content h2 { font-size: 18px; margin-top: 24px; }
   .detail-actions .act-btn { flex: 1; justify-content: center; padding: 10px 8px; min-width: 76px; }
