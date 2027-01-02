@@ -155,7 +155,6 @@
 
   function renderCover(p, big) {
     return '<div class="post-cover ' + esc(p.tone) + (big ? ' cover-lg' : '') + '">' +
-      '<span class="cover-kicker">' + esc(p.category) + '</span>' +
       '<span class="cover-glyph" aria-hidden="true">' + esc(p.glyph) + '</span>' +
       '<span class="cover-sub">' + esc(p.column || "小小说") + '</span>' +
       '</div>';
@@ -182,7 +181,6 @@
         '<p class="post-excerpt">' + esc(p.excerpt) + '</p>' +
         '<div class="post-tags">' + tags.join("") + '</div>' +
         '<div class="post-footer">' +
-          '<div class="post-author"><span class="avatar">' + esc(p.author.slice(0, 1)) + '</span><span>' + esc(p.author) + '</span></div>' +
           '<div class="post-actions">' + renderActions(p) + '</div>' +
         '</div>' +
       '</div>' +
@@ -519,9 +517,7 @@
         '<h1 class="detail-title">' + esc(p.title) + '</h1>' +
         '<p class="detail-excerpt">' + esc(p.excerpt) + '</p>' +
         '<div class="detail-byline">' +
-          '<span class="avatar">' + esc(p.author.slice(0, 1)) + '</span>' +
-          '<span class="author-name">' + esc(p.author) + '</span>' +
-          '<span class="dot">·</span><span>' + esc(p.date) + '</span>' +
+          '<span>' + esc(p.date) + '</span>' +
           '<span class="dot">·</span><span>' + p.readMinutes + ' 分钟阅读</span>' +
         '</div>' +
         '<div class="detail-cover-wrap">' + renderCover(p, true) + '</div>' +
